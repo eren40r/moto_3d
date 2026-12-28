@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Araba 3D</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: none;
+    }
+
+    #topRightHud {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .speed-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+
+    .speed-box {
+      background: rgba(15, 23, 42, 0.86);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(8px);
+      min-width: 126px;
+      text-align: right;
+    }
+
+    .drift-btn {
+      background: rgba(30, 41, 59, 0.86);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 14px;
+      border-radius: 11px;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .drift-btn.active {
+      background: #f59e0b;
+      color: #111827;
+      border-color: #fde68a;
+    }
+
+    #topLeftHud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 15;
+    }
+
+    .hud-chip {
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-action {
+      background: rgba(30, 41, 59, 0.88);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    #menuScreen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      z-index: 25;
+      background: linear-gradient(180deg, rgba(11,17,32,0.72) 0%, rgba(11,17,32,0.22) 45%, rgba(11,17,32,0.85) 100%);
+      color: #fff;
+    }
+
+    .menu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 46px;
+    }
+
+    .menu-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .menu-sub {
+      font-size: 13px;
+      opacity: 0.85;
+      margin: 2px 0 0;
+    }
+
+    .menu-panel {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px;
+      backdrop-filter: blur(10px);
+      max-width: 720px;
+    }
+
+    .vehicle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .v-card {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .v-card.selected {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.25);
+      color: #bbf7d0;
+    }
+
+    .menu-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      background: #22c55e;
+      color: #052e16;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 12px 18px;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #shopModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 35;
+    }
+
+    .shop-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 18px;
+      color: #f8fafc;
+    }
+
+    .shop-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .shop-item-title { font-weight: 800; font-size: 14px; }
+    .shop-item-desc { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+    .shop-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .shop-btn.buy { background: #22c55e; color: #052e16; }
+    .shop-btn.equip { background: #38bdf8; color: #082f49; }
+    .shop-btn.unequip { background: #f59e0b; color: #1c1917; }
+
+    #gameControls {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .ctrl-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .pad-btn.small-label {
+      font-size: 12px;
+      width: 72px;
+    }
+
+    .pad-btn.gas {
+      width: 78px;
+      background: rgba(34, 197, 94, 0.88);
+      color: #052e16;
+      font-size: 15px;
+    }
+
+    .pad-btn.horn {
+      background: rgba(56, 189, 248, 0.88);
+      color: #082f49;
+      font-size: 13px;
+      width: 76px;
+    }
+
+    #crashBanner {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      z-index: 30;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="topLeftHud">
+    <div class="hud-chip" id="moneyHud">Para: ₺1500</div>
+    <div class="hud-chip" id="scoreHud">Skor: 0</div>
+    <div class="hud-chip" id="specHud">150 HP</div>
+    <button class="hud-action" id="openShopGameBtn">Mağaza</button>
+    <button class="hud-action" id="backMenuBtn">Menü</button>
+  </div>
+
+  <div id="topRightHud">
+    <button class="cam-btn" id="camToggleBtn">Kamera: Dış</button>
+    <div class="speed-stack">
+      <div class="speed-box" id="speedHud">0 km/s</div>
+      <button class="drift-btn" id="driftToggleBtn">DRIFT</button>
+    </div>
+  </div>
+
+  <div id="menuScreen">
+    <div class="menu-header">
+      <div>
+        <h1 class="menu-title">Araba 3D</h1>
+        <p class="menu-sub" id="driverInfoText">Sürücü hazır • Gözlüklü mod aktif</p>
+      </div>
+      <button class="btn-secondary" id="rerollDriverBtn">Yeni Sürücü</button>
+    </div>
+
+    <div class="menu-panel">
+      <div class="vehicle-grid" id="vehicleSelectList"></div>
+      <div class="menu-footer">
+        <button class="btn-primary" id="startDriveBtn">Yola Çık</button>
+        <button class="btn-secondary" id="openShopMenuBtn">Mağaza (HP & Air)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shopModal">
+    <div class="shop-box">
+      <div class="shop-top">
+        <h2 style="margin:0; font-size:20px;">Garaj & Mağaza</h2>
+        <button class="btn-secondary" id="closeShopBtn" style="padding:8px 14px;">Kapat</button>
+      </div>
+      <div id="shopItemsContainer"></div>
+    </div>
+  </div>
+
+  <div id="gameControls">
+    <div class="ctrl-group">
+      <div class="pad-btn" id="leftBtn">◀</div>
+      <div class="pad-btn" id="rightBtn">▶</div>
+      <div class="pad-btn small-label" id="wheelieBtn">ÖN KALDIR</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="pad-btn horn" id="hornBtn">KORNA</div>
+      <div class="pad-btn gas" id="gasBtn">GAZ</div>
+    </div>
+  </div>
+
+  <div id="crashBanner">
+    <h1 id="crashTitle" style="margin:0 0 8px; font-size:30px;">Kaza Yaptın!</h1>
+    <p id="crashReason" style="margin:0 0 18px; max-width:400px; opacity:0.9;"></p>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-primary" id="retryBtn">Tekrar Dene</button>
+      <button class="btn-secondary" id="crashMenuBtn">Ana Menü</button>
+    </div>
+  </div>
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    const VEHICLES = [
+      { id: 'moto', name: 'Motor', kind: 'moto', baseHp: 160, topSpeed: 215, accel: 1.0, steer: 1.18, color: 0xef4444 },
+      { id: 'tofas', name: 'Tofaş', kind: 'car', baseHp: 130, topSpeed: 175, accel: 0.9, steer: 1.0, color: 0xf8fafc },
+      { id: 'murat131', name: 'Murat 131', kind: 'car', baseHp: 115, topSpeed: 160, accel: 0.85, steer: 0.96, color: 0xd97706 },
+      { id: 'courier', name: 'Ford Courier', kind: 'car', baseHp: 145, topSpeed: 185, accel: 0.95, steer: 0.98, color: 0x2563eb },
+      { id: 's2000', name: 'Honda S2000', kind: 'car', baseHp: 240, topSpeed: 245, accel: 1.15, steer: 1.12, color: 0xf97316 },
+      { id: 'porsche911', name: 'Porsche 911', kind: 'car', baseHp: 450, topSpeed: 315, accel: 1.4, steer: 1.16, color: 0xeab308 }
+    ];
+
+    const HP_UPGRADES = [
+      { id: 'hp150', label: 'Motor 150 HP', hp: 150, price: 0 },
+      { id: 'hp300', label: 'Motor 300 HP', hp: 300, price: 1200 },
+      { id: 'hp500', label: 'Motor 500 HP', hp: 500, price: 2500 },
+      { id: 'hp800', label: 'Motor 800 HP', hp: 800, price: 4500 }
+    ];
+
+    const AIR_PRICE = 1800;
+
+    const state = {
+      money: 2000,
+      score: 0,
+      selectedVehicleId: 'moto',
+      ownedHpIds: ['hp150'],
+      equippedHpId: 'hp150',
+      ownedAir: false,
+      equippedAir: false,
+      inGame: false,
+      cameraMode: 'outside',
+      driftMode: false,
+      driverProfile: { skin: 0xf1c27d, shirt: 0x1d4ed8, pants: 0x1e293b }
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
+    sunLight.position.set(14, 26, 16);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 90;
+    const d = 28;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    const laneX = [-3.3, 0, 3.3];
+    const roadGroup = new THREE.Group();
+    scene.add(roadGroup);
+
+    const asphaltMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 220), asphaltMat);
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.z = -70;
+    roadMesh.receiveShadow = true;
+    roadGroup.add(roadMesh);
+
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+    for (const side of [-1, 1]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 220), curbMat);
+      curb.position.set(side * 5.9, 0.11, -70);
+      curb.receiveShadow = true;
+      roadGroup.add(curb);
+    }
+
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 });
+    const laneLines = [];
+    for (const xDivider of [-1.65, 1.65]) {
+      for (let i = 0; i < 22; i++) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 3.6), lineMat);
+        dash.position.set(xDivider, 0.015, -i * 9);
+        roadGroup.add(dash);
+        laneLines.push(dash);
+      }
+    }
+
+    function createDriver(profile) {
+      const group = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: profile.skin, roughness: 0.6 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: profile.shirt, roughness: 0.75 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: profile.pants, roughness: 0.85 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.85, roughness: 0.15 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.34), shirtMat);
+      torso.position.y = 1.05;
+      torso.castShadow = true;
+      group.add(torso);
+
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 1.56, 0.02);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), skinMat);
+      head.castShadow = true;
+      headPivot.add(head);
+
+      const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.11, 0.08), glassMat);
+      glasses.position.set(0, 0.03, 0.19);
+      headPivot.add(glasses);
+      group.add(headPivot);
+
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.24), pantsMat);
+      leftLeg.position.set(-0.16, 0.38, 0.04);
+      leftLeg.castShadow = true;
+      group.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.24), pantsMat);
+      rightLeg.position.set(0.16, 0.38, 0.04);
+      rightLeg.castShadow = true;
+      group.add(rightLeg);
+
+      return { group, headPivot };
+    }
+
+    const playerRoot = new THREE.Group();
+    const playerBodyPivot = new THREE.Group();
+    playerRoot.add(playerBodyPivot);
+    scene.add(playerRoot);
+
+    const vehicleMeshes = {};
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+    const cabinGlassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.45 });
+    const airBadgeMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, roughness: 0.3 });
+
+    function buildVehicles() {
+      const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 20);
+      wheelGeo.rotateZ(Math.PI / 2);
+
+      const moto = new THREE.Group();
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 1.9), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.5 }));
+      frame.position.set(0, 0.72, 0);
+      frame.castShadow = true;
+      moto.add(frame);
+
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.72), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.6 }));
+      tank.position.set(0, 1.06, 0.25);
+      tank.castShadow = true;
+      moto.add(tank);
+
+      const fWheel = new THREE.Mesh(wheelGeo, darkMat);
+      fWheel.position.set(0, 0.38, 0.85);
+      moto.add(fWheel);
+
+      const rWheel = new THREE.Mesh(wheelGeo, darkMat);
+      rWheel.position.set(0, 0.38, -0.82);
+      moto.add(rWheel);
+      vehicleMeshes.moto = moto;
+      playerBodyPivot.add(moto);
+
+      const carConfigs = [
+        { id: 'tofas', w: 1.78, h: 0.72, l: 4.1, cabW: 1.5, cabH: 0.58, cabL: 1.9, color: 0xf8fafc },
+        { id: 'murat131', w: 1.74, h: 0.74, l: 4.0, cabW: 1.48, cabH: 0.56, cabL: 1.85, color: 0xd97706 },
+        { id: 'courier', w: 1.86, h: 1.15, l: 4.35, cabW: 1.66, cabH: 0.55, cabL: 1.55, color: 0x2563eb },
+        { id: 's2000', w: 1.82, h: 0.62, l: 4.05, cabW: 1.44, cabH: 0.45, cabL: 1.55, color: 0xf97316 },
+        { id: 'porsche911', w: 1.92, h: 0.58, l: 4.4, cabW: 1.52, cabH: 0.48, cabL: 1.85, color: 0xeab308 }
+      ];
+
+      for (const cfg of carConfigs) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(cfg.w, cfg.h, cfg.l),
+          new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.25, metalness: 0.6 })
+        );
+        body.position.set(0, 0.62, 0);
+        body.castShadow = true;
+        g.add(body);
+
+        const cabin = new THREE.Mesh(
+          new THREE.BoxGeometry(cfg.cabW, cfg.cabH, cfg.cabL),
+          cabinGlassMat
+        );
+        cabin.position.set(0, 0.62 + cfg.h * 0.5 + cfg.cabH * 0.48, -0.15);
+        g.add(cabin);
+
+        const airIndicator = new THREE.Mesh(new THREE.BoxGeometry(cfg.w * 0.92, 0.08, cfg.l * 0.75), airBadgeMat);
+        airIndicator.position.set(0, 0.24, 0);
+        airIndicator.name = 'airLine';
+        g.add(airIndicator);
+
+        const wheelOffsets = [
+          [-cfg.w * 0.48, 0.36, cfg.l * 0.32],
+          [cfg.w * 0.48, 0.36, cfg.l * 0.32],
+          [-cfg.w * 0.48, 0.36, -cfg.l * 0.32],
+          [cfg.w * 0.48, 0.36, -cfg.l * 0.32]
+        ];
+        for (const [wx, wy, wz] of wheelOffsets) {
+          const wMesh = new THREE.Mesh(wheelGeo, darkMat);
+          wMesh.position.set(wx, wy, wz);
+          wMesh.castShadow = true;
+          g.add(wMesh);
+        }
+
+        vehicleMeshes[cfg.id] = g;
+        playerBodyPivot.add(g);
+      }
+    }
+    buildVehicles();
+
+    let driverRig = createDriver(state.driverProfile);
+    scene.add(driverRig.group);
+
+    function rerollDriver() {
+      scene.remove(driverRig.group);
+      const skins = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
+      const shirts = [0x1d4ed8, 0x059669, 0xdc2626, 0x7c3aed, 0x0891b2];
+      const pants = [0x1e293b, 0x0f172a, 0x334155, 0x27272a];
+      state.driverProfile = {
+        skin: skins[Math.floor(Math.random() * skins.length)],
+        shirt: shirts[Math.floor(Math.random() * shirts.length)],
+        pants: pants[Math.floor(Math.random() * pants.length)]
+      };
+      driverRig = createDriver(state.driverProfile);
+      scene.add(driverRig.group);
+      positionMenuDriver();
+    }
+
+    function positionMenuDriver() {
+      const v = VEHICLES.find(x => x.id === state.selectedVehicleId) || VEHICLES[0];
+      for (const key of Object.keys(vehicleMeshes)) {
+        vehicleMeshes[key].visible = (key === v.id);
+        const airLine = vehicleMeshes[key].getObjectByName('airLine');
+        if (airLine) airLine.visible = state.equippedAir;
+      }
+
+      playerRoot.position.set(0, 0, 0);
+      playerRoot.rotation.set(0, 0, 0);
+      playerBodyPivot.position.set(0, state.equippedAir ? -0.14 : 0, 0);
+      playerBodyPivot.rotation.set(0, 0, 0);
+      driverRig.headPivot.rotation.set(0, 0, 0);
+
+      if (v.kind === 'moto') {
+        driverRig.group.visible = true;
+        driverRig.group.position.set(0, 0.25, -0.18);
+        driverRig.group.rotation.set(0.18, 0, 0);
+      } else {
+        driverRig.group.visible = true;
+        driverRig.group.position.set(1.35, 0, 0.65);
+        driverRig.group.rotation.set(0, -0.55, 0.08);
+      }
+    }
+
+    const traffic = [];
+    const trafficColors = [0x64748b, 0x0284c7, 0x9333ea, 0xea580c, 0x16a34a, 0xe11d48];
+
+    function spawnTrafficCar() {
+      const laneIdx = Math.floor(Math.random() * laneX.length);
+      const car = new THREE.Group();
+      const col = trafficColors[Math.floor(Math.random() * trafficColors.length)];
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.88, 0.95, 4.1),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.45 })
+      );
+      body.position.y = 0.72;
+      body.castShadow = true;
+      car.add(body);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.58, 1.9), cabinGlassMat);
+      roof.position.set(0, 1.46, -0.1);
+      car.add(roof);
+
+      car.position.set(laneX[laneIdx], 0, -115);
+      car.userData = {
+        laneIdx,
+        targetLaneIdx: laneIdx,
+        speed: 14 + Math.random() * 9,
+        passed: false,
+        shifting: false
+      };
+      scene.add(car);
+      traffic.push(car);
+    }
+
+    function triggerHorn() {
+      if (!state.inGame) return;
+      let bestCar = null;
+      let bestDist = Infinity;
+      for (const car of traffic) {
+        const dz = playerRoot.position.z - car.position.z;
+        if (dz > 0 && dz < 42 && dz < bestDist) {
+          bestDist = dz;
+          bestCar = car;
+        }
+      }
+      if (!bestCar) return;
+
+      const cur = bestCar.userData.targetLaneIdx;
+      const candidates = [];
+      if (cur > 0) candidates.push(cur - 1);
+      if (cur < laneX.length - 1) candidates.push(cur + 1);
+
+      const freeCandidates = candidates.filter(idx => {
+        return !traffic.some(other => other !== bestCar && other.userData.targetLaneIdx === idx && Math.abs(other.position.z - bestCar.position.z) < 12);
+      });
+
+      const chosen = freeCandidates.length > 0
+        ? freeCandidates[Math.floor(Math.random() * freeCandidates.length)]
+        : candidates[0];
+
+      if (chosen !== undefined) {
+        bestCar.userData.targetLaneIdx = chosen;
+        bestCar.userData.shifting = true;
+      }
+    }
+    const keys = { left: false, right: false, gas: false, wheelie: false };
+    let currentSpeedKmh = 0;
+    let wheelieAngle = 0;
+    let driftAngle = 0;
+    let spawnTimer = 0;
+    let lastTime = performance.now();
+
+    function getActiveHp() {
+      const upg = HP_UPGRADES.find(u => u.id === state.equippedHpId) || HP_UPGRADES[0];
+      const v = VEHICLES.find(x => x.id === state.selectedVehicleId) || VEHICLES[0];
+      return Math.max(v.baseHp, upg.hp);
+    }
+
+    function updateHud() {
+      const hp = getActiveHp();
+      document.getElementById('moneyHud').textContent = `Para: ₺${state.money}`;
+      document.getElementById('scoreHud').textContent = `Skor: ${Math.floor(state.score)}`;
+      document.getElementById('specHud').textContent = `${hp} HP${state.equippedAir ? ' • AIR' : ''}`;
+      document.getElementById('speedHud').textContent = `${Math.round(currentSpeedKmh)} km/s`;
+      document.getElementById('camToggleBtn').textContent = `Kamera: ${state.cameraMode === 'outside' ? 'Dış' : 'İç'}`;
+      document.getElementById('driftToggleBtn').classList.toggle('active', state.driftMode);
+    }
+
+    function renderVehicleMenu() {
+      const wrap = document.getElementById('vehicleSelectList');
+      wrap.innerHTML = '';
+      for (const v of VEHICLES) {
+        const btn = document.createElement('button');
+        btn.className = 'v-card' + (v.id === state.selectedVehicleId ? ' selected' : '');
+        btn.textContent = v.id === 'porsche911' ? `${v.name} (En Hızlı)` : v.name;
+        btn.addEventListener('click', () => {
+          state.selectedVehicleId = v.id;
+          renderVehicleMenu();
+          positionMenuDriver();
+          updateHud();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderShop() {
+      const container = document.getElementById('shopItemsContainer');
+      container.innerHTML = '';
+
+      for (const hpItem of HP_UPGRADES) {
+        const owned = state.ownedHpIds.includes(hpItem.id);
+        const equipped = state.equippedHpId === hpItem.id;
+        const row = document.createElement('div');
+        row.className = 'shop-item';
+
+        const actionBtn = document.createElement('button');
+        if (!owned) {
+          actionBtn.className = 'shop-btn buy';
+          actionBtn.textContent = `Satın Al (₺${hpItem.price})`;
+          actionBtn.addEventListener('click', () => {
+            if (state.money >= hpItem.price) {
+              state.money -= hpItem.price;
+              state.ownedHpIds.push(hpItem.id);
+              state.equippedHpId = hpItem.id;
+              renderShop();
+              updateHud();
+            }
+          });
+        } else if (equipped) {
+          actionBtn.className = 'shop-btn unequip';
+          actionBtn.textContent = 'Çıkar (150 HP)';
+          actionBtn.addEventListener('click', () => {
+            state.equippedHpId = 'hp150';
+            renderShop();
+            updateHud();
+          });
+        } else {
+          actionBtn.className = 'shop-btn equip';
+          actionBtn.textContent = 'Tak';
+          actionBtn.addEventListener('click', () => {
+            state.equippedHpId = hpItem.id;
+            renderShop();
+            updateHud();
+          });
+        }
+
+        row.innerHTML = `<div><div class="shop-item-title">${hpItem.label}</div><div class="shop-item-desc">Daha yüksek ivme ve son hız sağlar.</div></div>`;
+        row.appendChild(actionBtn);
+        container.appendChild(row);
+      }
+
+      const airRow = document.createElement('div');
+      airRow.className = 'shop-item';
+      const airBtn = document.createElement('button');
+      if (!state.ownedAir) {
+        airBtn.className = 'shop-btn buy';
+        airBtn.textContent = `Satın Al (₺${AIR_PRICE})`;
+        airBtn.addEventListener('click', () => {
+          if (state.money >= AIR_PRICE) {
+            state.money -= AIR_PRICE;
+            state.ownedAir = true;
+            state.equippedAir = true;
+            positionMenuDriver();
+            renderShop();
+            updateHud();
+          }
+        });
+      } else if (state.equippedAir) {
+        airBtn.className = 'shop-btn unequip';
+        airBtn.textContent = 'Çıkart';
+        airBtn.addEventListener('click', () => {
+          state.equippedAir = false;
+          positionMenuDriver();
+          renderShop();
+          updateHud();
+        });
+      } else {
+        airBtn.className = 'shop-btn equip';
+        airBtn.textContent = 'Tak';
+        airBtn.addEventListener('click', () => {
+          state.equippedAir = true;
+          positionMenuDriver();
+          renderShop();
+          updateHud();
+        });
+      }
+
+      airRow.innerHTML = `<div><div class="shop-item-title">Air Havalı Süspansiyon</div><div class="shop-item-desc">Alçak duruş ve yumuşak süspansiyon. İstediğinde takıp çıkarabilirsin.</div></div>`;
+      airRow.appendChild(airBtn);
+      container.appendChild(airRow);
+    }
+
+    function startGame() {
+      state.inGame = true;
+      state.score = 0;
+      currentSpeedKmh = 65;
+      wheelieAngle = 0;
+      driftAngle = 0;
+      spawnTimer = 0;
+
+      for (const c of traffic) scene.remove(c);
+      traffic.length = 0;
+
+      const v = VEHICLES.find(x => x.id === state.selectedVehicleId) || VEHICLES[0];
+      for (const key of Object.keys(vehicleMeshes)) {
+        vehicleMeshes[key].visible = (key === v.id);
+        const airLine = vehicleMeshes[key].getObjectByName('airLine');
+        if (airLine) airLine.visible = state.equippedAir;
+      }
+
+      playerRoot.position.set(0, 0, 4);
+      playerRoot.rotation.set(0, 0, 0);
+      playerBodyPivot.position.set(0, state.equippedAir ? -0.14 : 0, 0);
+      playerBodyPivot.rotation.set(0, 0, 0);
+
+      driverRig.group.visible = true;
+      if (v.kind === 'moto') {
+        driverRig.group.position.set(0, 0.25, -0.18);
+        driverRig.group.rotation.set(0.18, 0, 0);
+      } else {
+        driverRig.group.position.set(-0.34, 0.15, -0.1);
+        driverRig.group.rotation.set(0, 0, 0);
+      }
+      driverRig.headPivot.rotation.set(0, 0, 0);
+
+      document.getElementById('menuScreen').style.display = 'none';
+      document.getElementById('crashBanner').style.display = 'none';
+      document.getElementById('gameControls').style.display = 'flex';
+      updateHud();
+    }
+
+    function triggerCrash(reason) {
+      state.inGame = false;
+      document.getElementById('gameControls').style.display = 'none';
+      document.getElementById('crashReason').textContent = `${reason} Skorun: ${Math.floor(state.score)}`;
+      document.getElementById('crashBanner').style.display = 'flex';
+    }
+
+    function returnToMenu() {
+      state.inGame = false;
+      for (const c of traffic) scene.remove(c);
+      traffic.length = 0;
+      document.getElementById('crashBanner').style.display = 'none';
+      document.getElementById('gameControls').style.display = 'none';
+      document.getElementById('menuScreen').style.display = 'flex';
+      positionMenuDriver();
+      updateHud();
+    }
+
+    document.getElementById('rerollDriverBtn').addEventListener('click', rerollDriver);
+    document.getElementById('startDriveBtn').addEventListener('click', startGame);
+    document.getElementById('retryBtn').addEventListener('click', startGame);
+    document.getElementById('backMenuBtn').addEventListener('click', returnToMenu);
+    document.getElementById('crashMenuBtn').addEventListener('click', returnToMenu);
+
+    document.getElementById('openShopMenuBtn').addEventListener('click', () => {
+      renderShop();
+      document.getElementById('shopModal').style.display = 'flex';
+    });
+    document.getElementById('openShopGameBtn').addEventListener('click', () => {
+      renderShop();
+      document.getElementById('shopModal').style.display = 'flex';
+    });
+    document.getElementById('closeShopBtn').addEventListener('click', () => {
+      document.getElementById('shopModal').style.display = 'none';
+    });
+
+    document.getElementById('camToggleBtn').addEventListener('click', () => {
+      state.cameraMode = state.cameraMode === 'outside' ? 'inside' : 'outside';
+      updateHud();
+    });
+
+    document.getElementById('driftToggleBtn').addEventListener('click', () => {
+      state.driftMode = !state.driftMode;
+      updateHud();
+    });
+
+    document.getElementById('hornBtn').addEventListener('click', triggerHorn);
+
+    function bindHold(id, key) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); keys[key] = true; });
+      el.addEventListener('pointerup', () => { keys[key] = false; });
+      el.addEventListener('pointercancel', () => { keys[key] = false; });
+      el.addEventListener('pointerleave', () => { keys[key] = false; });
+    }
+    bindHold('leftBtn', 'left');
+    bindHold('rightBtn', 'right');
+    bindHold('gasBtn', 'gas');
+    bindHold('wheelieBtn', 'wheelie');
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.gas = true;
+      if (e.key === 'q' || e.key === 'Q' || e.key === ' ') keys.wheelie = true;
+      if (e.key === 'h' || e.key === 'H') triggerHorn();
+      if (e.key === 'c' || e.key === 'C') {
+        state.cameraMode = state.cameraMode === 'outside' ? 'inside' : 'outside';
+        updateHud();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.gas = false;
+      if (e.key === 'q' || e.key === 'Q' || e.key === ' ') keys.wheelie = false;
+    });
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const v = VEHICLES.find(x => x.id === state.selectedVehicleId) || VEHICLES[0];
+      const hp = getActiveHp();
+      const hpFactor = 0.8 + (hp / 800) * 0.65;
+
+      if (!state.inGame) {
+        const t = now * 0.0005;
+        const radius = v.kind === 'moto' ? 4.4 : 5.4;
+        camera.position.set(Math.sin(t) * radius, 2.2, Math.cos(t) * radius);
+        camera.lookAt(0, 1.0, 0);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      const maxKmh = v.topSpeed * (0.85 + (hp / 800) * 0.35);
+      const cruisingKmh = 85 * hpFactor;
+      const targetKmh = keys.gas ? maxKmh : cruisingKmh;
+      const accelRate = (keys.gas ? 55 : 32) * v.accel * hpFactor;
+
+      if (currentSpeedKmh < targetKmh) {
+        currentSpeedKmh = Math.min(targetKmh, currentSpeedKmh + accelRate * dt);
+      } else {
+        currentSpeedKmh = Math.max(targetKmh, currentSpeedKmh - 40 * dt);
+      }
+
+      const worldSpeed = currentSpeedKmh * 0.36;
+
+      let steerInput = 0;
+      if (keys.left) steerInput -= 1;
+      if (keys.right) steerInput += 1;
+
+      const driftMult = state.driftMode ? 1.28 : 1.0;
+      const maxX = v.kind === 'moto' ? 4.8 : 4.4;
+      playerRoot.position.x += steerInput * 7.8 * v.steer * driftMult * dt;
+      playerRoot.position.x = Math.max(-maxX, Math.min(maxX, playerRoot.position.x));
+
+      const targetDriftYaw = state.driftMode ? -steerInput * 0.42 : -steerInput * 0.14;
+      driftAngle += (targetDriftYaw - driftAngle) * 9 * dt;
+      playerRoot.rotation.y = driftAngle;
+
+      const leanTarget = v.kind === 'moto' ? -steerInput * 0.34 : -steerInput * (state.driftMode ? 0.12 : 0.06);
+      playerBodyPivot.rotation.z += (leanTarget - playerBodyPivot.rotation.z) * 10 * dt;
+
+      if (v.kind === 'moto' && keys.wheelie) {
+        wheelieAngle += 1.35 * dt;
+      } else {
+        wheelieAngle += (0 - wheelieAngle) * 5 * dt;
+      }
+      playerBodyPivot.rotation.x = -wheelieAngle;
+
+      if (v.kind === 'moto' && wheelieAngle > 0.25) {
+        const tiltRight = Math.min(0.65, (wheelieAngle - 0.25) * 1.4);
+        driverRig.headPivot.rotation.z = -tiltRight;
+      } else {
+        driverRig.headPivot.rotation.z += (0 - driverRig.headPivot.rotation.z) * 10 * dt;
+      }
+
+      if (v.kind === 'moto' && wheelieAngle > 0.78) {
+        triggerCrash('Fazla ön kaldırdın ve düştün!');
+      }
+
+      if (v.kind === 'moto') {
+        driverRig.group.position.copy(playerRoot.position);
+        driverRig.group.position.y += 0.25;
+        driverRig.group.rotation.copy(playerBodyPivot.rotation);
+        driverRig.group.rotation.y = playerRoot.rotation.y;
+      } else {
+        driverRig.group.position.set(
+          playerRoot.position.x - 0.34,
+          playerRoot.position.y + 0.15 + (state.equippedAir ? -0.14 : 0),
+          playerRoot.position.z - 0.1
+        );
+        driverRig.group.rotation.set(0, playerRoot.rotation.y, playerBodyPivot.rotation.z);
+      }
+
+      for (const dash of laneLines) {
+        dash.position.z += worldSpeed * dt;
+        if (dash.position.z > 14) dash.position.z -= 198;
+      }
+
+      spawnTimer -= dt;
+      const minInterval = Math.max(0.42, 1.15 - currentSpeedKmh * 0.0022);
+      if (spawnTimer <= 0) {
+        spawnTrafficCar();
+        spawnTimer = minInterval;
+      }
+
+      const hitWidth = v.kind === 'moto' ? 1.25 : 1.78;
+      const hitLength = v.kind === 'moto' ? 2.8 : 3.9;
+
+      for (let i = traffic.length - 1; i >= 0; i--) {
+        const car = traffic[i];
+        const targetX = laneX[car.userData.targetLaneIdx];
+        car.position.x += (targetX - car.position.x) * 6.5 * dt;
+        car.rotation.z = (targetX - car.position.x) * -0.06;
+
+        car.position.z += (worldSpeed - car.userData.speed) * dt;
+
+        const dx = Math.abs(car.position.x - playerRoot.position.x);
+        const dz = Math.abs(car.position.z - playerRoot.position.z);
+        if (dx < hitWidth && dz < hitLength) {
+          triggerCrash('Trafikteki araca çarptın!');
+        }
+
+        if (!car.userData.passed && car.position.z > playerRoot.position.z + 2) {
+          car.userData.passed = true;
+          const bonus = (state.driftMode ? 25 : 10) + (keys.gas ? 10 : 0);
+          state.score += bonus;
+          state.money += bonus;
+        }
+
+        if (car.position.z > 20) {
+          scene.remove(car);
+          traffic.splice(i, 1);
+        }
+      }
+
+      state.score += worldSpeed * dt * 0.65;
+      state.money += worldSpeed * dt * 0.25;
+
+      if (state.cameraMode === 'inside') {
+        const insideY = v.kind === 'moto' ? 1.85 + Math.sin(wheelieAngle) * 0.9 : 1.55;
+        const insideZ = v.kind === 'moto' ? playerRoot.position.z - 0.1 : playerRoot.position.z - 0.15;
+        const insideX = v.kind === 'moto' ? playerRoot.position.x : playerRoot.position.x - 0.34;
+        camera.position.set(insideX, insideY, insideZ);
+        const headRoll = (v.kind === 'moto' && wheelieAngle > 0.25) ? -0.35 : 0;
+        camera.rotation.set(0.03 + wheelieAngle * 0.35, playerRoot.rotation.y, headRoll);
+      } else {
+        const camX = playerRoot.position.x * 0.72;
+        const camY = v.kind === 'moto' ? 3.8 : 4.2;
+        const camZ = playerRoot.position.z + (v.kind === 'moto' ? 6.8 : 7.8);
+        camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 10 * dt);
+        camera.lookAt(playerRoot.position.x * 0.6, 1.2, playerRoot.position.z - 9);
+      }
+
+      updateHud();
+      renderer.render(scene, camera);
+    }
+
+    renderVehicleMenu();
+    positionMenuDriver();
+    updateHud();
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
